@@ -1,0 +1,211 @@
+#include<stdio.h>
+#include<stdlib.h>
+struct student
+{
+    int id,course_id,age,year;
+    char name[20],contact[15],email[50],add[50];
+};
+void clearInput()
+{
+    int c=getchar();
+    while(c!='\n'&&c!=EOF)
+    {
+        c=getchar();
+    }
+}
+void readLine(char str[],int size)
+{
+    if(fgets(str,size,stdin)==NULL)
+    {
+        str[0]='\0';
+        return;
+    }
+    int i=0;
+    while(str[i]!='\0'&&str[i]!='\n')
+    {
+        i++;
+    }
+    if(str[i]=='\n')
+    {
+        str[i]='\0';
+    }
+    else
+    {
+        clearInput();
+    }
+}
+void create_stud(struct student s[],int n)
+{
+   clearInput();  
+   for(int i=0;i<n;i++)
+   {
+        printf("Enter name of student%d : ",i+1);
+        readLine(s[i].name,sizeof(s[i].name));
+        printf("Enter id of student%d : ",i+1);
+        scanf("%d",&s[i].id);
+        printf("Enter course_id of student%d : ",i+1);
+        scanf("%d",&s[i].course_id);
+        printf("Enter year of student%d : ",i+1);
+        scanf("%d",&s[i].year);
+        printf("Enter age of student%d : ",i+1);
+        scanf("%d",&s[i].age);
+        printf("Enter email of student%d : ",i+1);
+        scanf("%s",s[i].email);
+        printf("Enter contact of student%d : ",i+1);
+        scanf("%s",s[i].contact);
+        clearInput();
+        printf("Enter address of student%d : ",i+1);
+        readLine(s[i].add,sizeof(s[i].add));
+    }
+}
+void view_all(struct student s[],int n)
+{   
+    printf("----All Student Records----\n");
+    printf("-----------------------------------------------------------------------------------\n");
+    printf("student | name  | id | course_id | year | age | email | contact | address\n");
+    printf("-----------------------------------------------------------------------------------\n");
+    for(int i=0;i<n;i++)
+    {
+     printf("%-8d %-18s %-8d %-10d %-8d %-6d %-25s %-15s %-25s\n",i+1,s[i].name,s[i].id,s[i].course_id,s[i].year,s[i].age,s[i].email,s[i].contact,s[i].add);
+    }
+    printf("-----------------------------------------------------------------------------------\n");
+}
+void linear_search(struct student s[],int n)
+{
+    int target,found=0;
+    printf("Enter student id to search : ");
+    scanf("%d",&target);
+    for(int i=0;i<n;i++)
+    {
+        if(s[i].id==target)   
+        {
+            printf("\nRecord found\n");
+            printf("student%d id : %d\n",i+1,s[i].id);
+            printf("student%d name : %s\n",i+1,s[i].name);
+            printf("student%d course_id : %d\n",i+1,s[i].course_id);
+            printf("student%d year : %d\n",i+1,s[i].year);
+            printf("student%d age : %d\n",i+1,s[i].age);
+            printf("student%d email : %s\n",i+1,s[i].email);
+            printf("student%d contact : %s\n",i+1,s[i].contact);
+            printf("student%d address : %s\n",i+1,s[i].add);
+            found=1;
+            break;
+        }
+    }
+        if(found==0)
+        {
+            printf("\nRecord Not found\n");
+        }
+}
+int delete(struct student s[],int n)
+{
+    int target,j;
+    printf("Enter id to delete data: ");
+    scanf("%d",&target);
+    for(int i=0;i<n;i++)
+    {
+        if(s[i].id==target)
+        {
+        for(j=i;j<n-1;j++)
+        {
+            s[j]=s[j+1];
+        }
+        n--;
+        printf("Data deleted.\n");
+        break;
+        }
+    }
+    return n;
+}
+void update(struct student s[],int n)
+{
+    int ch,target,i;
+    printf("Enter id to update data : ");
+    scanf("%d",&target);
+    do
+    {
+      printf("\n----Update data----\n");
+      printf("1.Update name\n2.Update email\n3.Update age\n4.Update contact\n5.Update address\n6.Exit\n");
+      printf("Where do you need to update? :");
+      scanf("%d",&ch);
+      for(i=0;i<n;i++)
+    {
+       if(s[i].id==target)
+      {
+         switch(ch)
+       {
+         case 1:clearInput();
+         printf("Before updating name=%s\n",s[i].name);
+         printf("Enter new name:");
+         readLine(s[i].name,sizeof(s[i].name));
+         printf("After updating name=%s\n",s[i].name);
+         break;
+         case 2:
+         printf("Before updating email=%s\n",s[i].email);
+         printf("Enter new email:");
+         scanf("%s",s[i].email);
+         printf("After updating email=%s\n",s[i].email);
+         break;
+         case 3:
+         printf("Before updating age=%d\n",s[i].age);
+         printf("Enter new age:");
+         scanf("%d",&s[i].age);
+         printf("After updating age=%d\n",s[i].age);
+         break;
+         case 4:
+         printf("Before updating contact=%s\n",s[i].contact);
+         printf("Enter new contact:");
+         scanf("%s",s[i].contact);
+         printf("After updating contact=%s\n",s[i].contact);
+         break;
+         case 5:clearInput();
+         printf("Before updating address=%s\n",s[i].add);
+         printf("Enter new address:");
+         readLine(s[i].add,sizeof(s[i].add));
+         printf("After updating address=%s\n",s[i].add);
+         break;
+         case 6:return;
+         default:printf("Invalid choice\n");
+       }
+    }
+}
+}while(ch!=6);
+return;
+}
+
+int main()
+{   int ch,n,total=0;
+    struct student s[100];
+    while(1)
+    {
+        printf("----Student Record Operations----\n");
+        printf("1.Insert student Record\n2.Display all Records\n3.Display specific Record\n4.Delete record\n5.Update data\n6.Exit\n");
+        printf("Enter choice : ");
+        scanf("%d",&ch);  
+        switch(ch)
+        {
+            case 1: 
+            printf("Enter how many student records do you want to insert : ");
+            scanf("%d",&n);
+            if(total+n>100)
+            {
+                printf("Not enough space\n");
+                break;
+            }
+            create_stud(s+total,n);
+            total=total+n;
+            break;
+            case 2: view_all(s,total);
+            break;
+            case 3: linear_search(s,total);
+            break;
+            case 4:total = delete(s,total);
+            break;
+            case 5: update(s,total);
+            break;
+            case 6: exit(0);
+            default: printf("Invalid choice\n");
+        }
+    }
+    return 0;
+}
