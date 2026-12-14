@@ -1,10 +1,73 @@
 #include<stdio.h>
 #include<stdlib.h>
+#include<mysql.h>
+extern MYSQL *conn;
 struct student
 {
     int id,course_id,age,year;
     char name[20],contact[15],email[50],add[50];
 };
+int loadStudents(struct student stud[])
+{
+    int count=0;
+    if(mysql_query(conn,"SELECT name,id,course_id,year,age,email,contact,address FROM student"))
+    {
+        printf("Load failed : %s\n",mysql_error(conn));
+        return 0;
+    }
+    MYSQL_RES *res = mysql_store_result(conn);
+    MYSQL_ROW row;
+    while((row = mysql_fetch_row(res))!=NULL && count<100)
+    {
+        snprintf(stud[count].name,sizeof(stud[count].name),"%s",row[0]);
+        stud[count].id = atoi(row[1]);
+        stud[count].course_id = atoi(row[2]);
+        stud[count].year = atoi(row[3]);
+        stud[count].age = atoi(row[4]);
+        snprintf(stud[count].email,sizeof(stud[count].email),"%s",row[5]);
+        snprintf(stud[count].contact,sizeof(stud[count].contact),"%s",row[6]);
+        snprintf(stud[count].add,sizeof(stud[count].add),"%s",row[7]);
+        count++;
+    }
+    mysql_free_result(res);
+    return count;
+}
+int insertStudent(struct student *s)
+{
+    char query[500];
+    snprintf(query,sizeof(query),"INSERT INTO student(name,id,course_id,year,age,email,contact,address)"
+    "VALUES('%s',%d,%d,%d,%d,'%s','%s','%s')",
+    s->name,s->id,s->course_id,s->year,s->age,s->email,s->contact,s->add);
+if(mysql_query(conn,query))
+{
+    printf("Could not save to MYSQL : %s\n",mysql_error(conn));
+    return 0;
+}
+return 1;
+}
+int updateStudentInDB(struct student *s)
+{
+    char query[500];
+    snprintf(query,sizeof(query),"UPDATE student SET name='%s',course_id=%d,year=%d,age=%d,"
+    "email='%s',contact='%s',address='%s' WHERE id = %d",s->name,s->course_id,s->year,s->age,s->email,s->contact,s->add,s->id);
+    if(mysql_query(conn,query))
+   {
+     printf("Could not update in MYSQL : %s\n",mysql_error(conn));
+     return 0;
+   }
+   return 1;
+}
+int deleteStudentFromDB(int id)
+{
+    char query[100];
+    snprintf(query,sizeof(query),"DELETE FROM student WHERE id = %d",id); 
+    if(mysql_query(conn,query))
+   {
+     printf("Could not delete from MYSQL : %s\n",mysql_error(conn));
+     return 0;
+   }
+   return 1;
+}
 void clearInput()
 {
     int c=getchar();
@@ -56,7 +119,9 @@ void create_stud(struct student s[],int n)
         clearInput();
         printf("Enter address of student%d : ",i+1);
         readLine(s[i].add,sizeof(s[i].add));
+        insertStudent(&s[i]);
     }
+
 }
 void view_all(struct student s[],int n)
 {   
@@ -100,12 +165,15 @@ void linear_search(struct student s[],int n)
 int delete(struct student s[],int n)
 {
     int target,j;
+    int found=0;
     printf("Enter id to delete data: ");
     scanf("%d",&target);
     for(int i=0;i<n;i++)
     {
         if(s[i].id==target)
         {
+            found=1;
+            deleteStudentFromDB(target);
         for(j=i;j<n-1;j++)
         {
             s[j]=s[j+1];
@@ -114,6 +182,10 @@ int delete(struct student s[],int n)
         printf("Data deleted.\n");
         break;
         }
+    }
+    if(found==0)
+    {
+        printf("student not found\n");
     }
     return n;
 }
@@ -167,15 +239,17 @@ void update(struct student s[],int n)
          case 6:return;
          default:printf("Invalid choice\n");
        }
+       updateStudentInDB(&s[i]);
     }
 }
 }while(ch!=6);
 return;
 }
-
-int main()
-{   int ch,n,total=0;
+void studentMenu()
+{  
     struct student s[100];
+    int ch,n,total=0;
+    total=loadStudents(s); 
     while(1)
     {
         printf("----Student Record Operations----\n");
@@ -193,7 +267,7 @@ int main()
                 break;
             }
             create_stud(s+total,n);
-            total=total+n;
+            total=loadStudents(s);
             break;
             case 2: view_all(s,total);
             break;
@@ -203,9 +277,8 @@ int main()
             break;
             case 5: update(s,total);
             break;
-            case 6: exit(0);
+            case 6: return;
             default: printf("Invalid choice\n");
         }
     }
-    return 0;
 }
