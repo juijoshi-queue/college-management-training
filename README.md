@@ -86,5 +86,4 @@ The following operations are tested:
 - Updating records
 - Deleting records
 - Duplicate ID validation
-- Foreign Key validation
-- Database persistence
+
