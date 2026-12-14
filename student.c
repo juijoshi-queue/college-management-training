@@ -2,11 +2,15 @@
 #include<stdlib.h>
 #include<mysql.h>
 extern MYSQL *conn;
+int courseExists(int course_id);
+
 struct student
 {
     int id,course_id,age,year;
     char name[20],contact[15],email[50],add[50];
 };
+
+//Reads all students from db into array
 int loadStudents(struct student stud[])
 {
     int count=0;
@@ -32,19 +36,23 @@ int loadStudents(struct student stud[])
     mysql_free_result(res);
     return count;
 }
+
+//saves 1 new student into db
 int insertStudent(struct student *s)
 {
     char query[500];
     snprintf(query,sizeof(query),"INSERT INTO student(name,id,course_id,year,age,email,contact,address)"
     "VALUES('%s',%d,%d,%d,%d,'%s','%s','%s')",
     s->name,s->id,s->course_id,s->year,s->age,s->email,s->contact,s->add);
-if(mysql_query(conn,query))
-{
-    printf("Could not save to MYSQL : %s\n",mysql_error(conn));
-    return 0;
+    if(mysql_query(conn,query))
+   {
+      printf("Could not save to MYSQL : %s\n",mysql_error(conn));
+      return 0;
+   }
+    return 1;
 }
-return 1;
-}
+
+//saves changed details of 1 student to db
 int updateStudentInDB(struct student *s)
 {
     char query[500];
@@ -57,6 +65,8 @@ int updateStudentInDB(struct student *s)
    }
    return 1;
 }
+
+//deletes student with this id from db
 int deleteStudentFromDB(int id)
 {
     char query[100];
@@ -68,15 +78,28 @@ int deleteStudentFromDB(int id)
    }
    return 1;
 }
-void clearInput()
+
+//checks if student with this id already exists in db
+int studentExists(int id)
+{
+    char query[100];
+    snprintf(query,sizeof(query),"SELECT 1 FROM student WHERE id = %d",id);
+    if (mysql_query(conn, query))
+      return 0;
+    MYSQL_RES *res = mysql_store_result(conn);
+    int found = (mysql_num_rows(res) > 0);
+    mysql_free_result(res);
+    return found;
+}
+
+static void clearInput()
 {
     int c=getchar();
     while(c!='\n'&&c!=EOF)
-    {
         c=getchar();
-    }
 }
-void readLine(char str[],int size)
+
+static void readLine(char str[],int size)
 {
     if(fgets(str,size,stdin)==NULL)
     {
@@ -85,18 +108,14 @@ void readLine(char str[],int size)
     }
     int i=0;
     while(str[i]!='\0'&&str[i]!='\n')
-    {
         i++;
-    }
     if(str[i]=='\n')
-    {
         str[i]='\0';
-    }
     else
-    {
         clearInput();
-    }
 }
+
+//takes details of n new students from user
 void create_stud(struct student s[],int n)
 {
    clearInput();  
@@ -106,8 +125,20 @@ void create_stud(struct student s[],int n)
         readLine(s[i].name,sizeof(s[i].name));
         printf("Enter id of student%d : ",i+1);
         scanf("%d",&s[i].id);
+        if(studentExists(s[i].id))
+        {
+            printf("student id already exists. Skipping\n");
+            clearInput();
+            continue;
+        }
         printf("Enter course_id of student%d : ",i+1);
         scanf("%d",&s[i].course_id);
+        if(!courseExists(s[i].course_id))
+        {
+            printf("Course does not exists skipping\n");
+            clearInput();
+            continue;
+        }
         printf("Enter year of student%d : ",i+1);
         scanf("%d",&s[i].year);
         printf("Enter age of student%d : ",i+1);
@@ -123,6 +154,7 @@ void create_stud(struct student s[],int n)
     }
 
 }
+//displays all students in table
 void view_all(struct student s[],int n)
 {   
     printf("----All Student Records----\n");
@@ -135,6 +167,7 @@ void view_all(struct student s[],int n)
     }
     printf("-----------------------------------------------------------------------------------\n");
 }
+
 void linear_search(struct student s[],int n)
 {
     int target,found=0;
@@ -162,6 +195,8 @@ void linear_search(struct student s[],int n)
             printf("\nRecord Not found\n");
         }
 }
+
+//asks for student id & deletes that student from db & array
 int delete(struct student s[],int n)
 {
     int target,j;
@@ -173,7 +208,8 @@ int delete(struct student s[],int n)
         if(s[i].id==target)
         {
             found=1;
-            deleteStudentFromDB(target);
+            if(!deleteStudentFromDB(target))
+              return n;
         for(j=i;j<n-1;j++)
         {
             s[j]=s[j+1];
@@ -189,11 +225,20 @@ int delete(struct student s[],int n)
     }
     return n;
 }
+
+//asks for student id & lets the user change data
 void update(struct student s[],int n)
 {
     int ch,target,i;
     printf("Enter id to update data : ");
     scanf("%d",&target);
+
+    //if id is invalid, shows student not found
+    if(!studentExists(target))
+    {
+        printf("student not found\n");
+        return;
+    }
     do
     {
       printf("\n----Update data----\n");
@@ -245,6 +290,8 @@ void update(struct student s[],int n)
 }while(ch!=6);
 return;
 }
+
+//main menu for student operations
 void studentMenu()
 {  
     struct student s[100];
