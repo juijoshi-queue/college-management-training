@@ -1,11 +1,12 @@
 #include <stdio.h>
 #include <string.h>
-#include<mysql.h>
-#include<stdlib.h>
-
-
+#include <stdlib.h>
+#include <mysql.h>
 
 #define MAX 100
+
+// Access MySQL connection from main.c
+extern MYSQL *conn;
 
 // Employee Structure
 struct Employee
@@ -19,192 +20,202 @@ struct Employee
     char phone[15];
 };
 
-// Global Variables
-struct Employee e[MAX];
-int count = 0;
-
+// Execute SQL Query
+int executeQuery(char query[])
+{
+    if(mysql_query(conn, query))
+    {
+        printf("\nMySQL Error: %s\n", mysql_error(conn));
+        return 0;
+    }
+    return 1;
+}
 
 // 1. Add Employee
 void addEmployee()
 {
-    int i;
-
-    if(count == MAX)
-    {
-        printf("\nEmployee list is full!");
-        return;
-    }
+    struct Employee e;
+    char query[2048];
+    char name[101], address[201], phone[31];
 
     printf("\nEnter Employee ID: ");
-    scanf("%d", &e[count].id);
-
-    // Check duplicate ID
-    for(i = 0; i < count; i++)
-    {
-        if(e[i].id == e[count].id)
-        {
-            printf("\nEmployee ID already exists!");
-            return;
-        }
-    }
+    scanf("%d", &e.id);
 
     printf("Enter Employee Name: ");
-    scanf(" %[^\n]", e[count].name);
+    scanf(" %49[^\n]", e.name);
 
     printf("Enter Department ID: ");
-    scanf("%d", &e[count].dept_id);
+    scanf("%d", &e.dept_id);
 
     printf("Enter Salary: ");
-    scanf("%d", &e[count].salary);
+    scanf("%d", &e.salary);
 
     printf("Enter Address: ");
-    scanf(" %[^\n]", e[count].address);
+    scanf(" %99[^\n]", e.address);
 
     printf("Enter Employee Age: ");
-    scanf("%d", &e[count].age);
+    scanf("%d", &e.age);
 
     printf("Enter Phone Number: ");
-    scanf("%14s", e[count].phone);
+    scanf("%14s", e.phone);
 
-    count++;
+    mysql_real_escape_string(conn, name, e.name, strlen(e.name));
+    mysql_real_escape_string(conn, address, e.address, strlen(e.address));
+    mysql_real_escape_string(conn, phone, e.phone, strlen(e.phone));
 
-    printf("\nEmployee Added Successfully!");
+    snprintf(query, sizeof(query),
+        "INSERT INTO employees "
+        "(id,name,dept_id,salary,address,age,phone) "
+        "VALUES (%d,'%s',%d,%d,'%s',%d,'%s')",
+        e.id, name, e.dept_id, e.salary,
+        address, e.age, phone);
+
+    if(executeQuery(query))
+        printf("\nEmployee Added Successfully!");
 }
-
 
 // 2. View All Employees
 void viewEmployees()
 {
-    int i;
+    MYSQL_RES *result;
+    MYSQL_ROW row;
 
-    if(count == 0)
+    if(!executeQuery("SELECT * FROM employees"))
+        return;
+
+    result = mysql_store_result(conn);
+
+    if(result == NULL)
     {
-        printf("\nNo Employee Found!");
+        printf("\nUnable to fetch records: %s", mysql_error(conn));
         return;
     }
 
-    for(i = 0; i < count; i++)
-    {
-        printf("\n\nEmployee ID: %d", e[i].id);
-        printf("\nName: %s", e[i].name);
-        printf("\nDepartment ID: %d", e[i].dept_id);
-        printf("\nSalary: %d", e[i].salary);
-        printf("\nAddress: %s", e[i].address);
-        printf("\nAge: %d", e[i].age);
-        printf("\nPhone: %s", e[i].phone);
-    }
-}
+    if(mysql_num_rows(result) == 0)
+        printf("\nNo Employee Found!");
 
+    while((row = mysql_fetch_row(result)) != NULL)
+    {
+        printf("\n\nEmployee ID: %s", row[0]);
+        printf("\nName: %s", row[1]);
+        printf("\nDepartment ID: %s", row[2]);
+        printf("\nSalary: %s", row[3]);
+        printf("\nAddress: %s", row[4]);
+        printf("\nAge: %s", row[5]);
+        printf("\nPhone: %s", row[6]);
+    }
+
+    mysql_free_result(result);
+}
 
 // 3. Search Employee
 void searchEmployee()
 {
-    int id, i, found = 0;
+    int id;
+    char query[200];
+    MYSQL_RES *result;
+    MYSQL_ROW row;
 
     printf("\nEnter Employee ID to Search: ");
     scanf("%d", &id);
 
-    for(i = 0; i < count; i++)
-    {
-        if(e[i].id == id)
-        {
-            printf("\nEmployee Found!");
-            printf("\nID: %d", e[i].id);
-            printf("\nName: %s", e[i].name);
-            printf("\nDepartment ID: %d", e[i].dept_id);
-            printf("\nSalary: %d", e[i].salary);
-            printf("\nAddress: %s", e[i].address);
-            printf("\nAge: %d", e[i].age);
-            printf("\nPhone: %s", e[i].phone);
+    snprintf(query, sizeof(query),
+        "SELECT * FROM employees WHERE id=%d", id);
 
-            found = 1;
-            break;
-        }
+    if(!executeQuery(query))
+        return;
+
+    result = mysql_store_result(conn);
+
+    if(result == NULL)
+        return;
+
+    if((row = mysql_fetch_row(result)) != NULL)
+    {
+        printf("\nEmployee Found!");
+        printf("\nID: %s", row[0]);
+        printf("\nName: %s", row[1]);
+        printf("\nDepartment ID: %s", row[2]);
+        printf("\nSalary: %s", row[3]);
+        printf("\nAddress: %s", row[4]);
+        printf("\nAge: %s", row[5]);
+        printf("\nPhone: %s", row[6]);
     }
-
-    if(found == 0)
-    {
+    else
         printf("\nEmployee Not Found!");
-    }
-}
 
+    mysql_free_result(result);
+}
 
 // 4. Update Employee
 void updateEmployee()
 {
-    int id, i, found = 0;
+    int id;
+    struct Employee e;
+
+    char query[2048];
+    char name[101], address[201], phone[31];
 
     printf("\nEnter Employee ID to Update: ");
     scanf("%d", &id);
 
-    for(i = 0; i < count; i++)
+    printf("\nEnter New Name: ");
+    scanf(" %49[^\n]", e.name);
+
+    printf("Enter New Department ID: ");
+    scanf("%d", &e.dept_id);
+
+    printf("Enter New Salary: ");
+    scanf("%d", &e.salary);
+
+    printf("Enter New Address: ");
+    scanf(" %99[^\n]", e.address);
+
+    printf("Enter New Age: ");
+    scanf("%d", &e.age);
+
+    printf("Enter New Phone: ");
+    scanf("%14s", e.phone);
+
+    mysql_real_escape_string(conn, name, e.name, strlen(e.name));
+    mysql_real_escape_string(conn, address, e.address, strlen(e.address));
+    mysql_real_escape_string(conn, phone, e.phone, strlen(e.phone));
+
+    snprintf(query, sizeof(query),
+        "UPDATE employees SET name='%s',dept_id=%d,"
+        "salary=%d,address='%s',age=%d,phone='%s' WHERE id=%d",
+        name, e.dept_id, e.salary,
+        address, e.age, phone, id);
+
+    if(executeQuery(query))
     {
-        if(e[i].id == id)
-        {
-            printf("\nEnter New Name: ");
-            scanf(" %[^\n]", e[i].name);
-
-            printf("Enter New Department ID: ");
-            scanf("%d", &e[i].dept_id);
-
-            printf("Enter New Salary: ");
-            scanf("%d", &e[i].salary);
-
-            printf("Enter New Address: ");
-            scanf(" %[^\n]", e[i].address);
-
-            printf("Enter New Age: ");
-            scanf("%d", &e[i].age);
-
-            printf("Enter New Phone: ");
-            scanf("%14s", e[i].phone);
-
+        if(mysql_affected_rows(conn) > 0)
             printf("\nEmployee Updated Successfully!");
-
-            found = 1;
-            break;
-        }
-    }
-
-    if(found == 0)
-    {
-        printf("\nEmployee Not Found!");
+        else
+            printf("\nEmployee Not Found or No Changes Made!");
     }
 }
-
 
 // 5. Delete Employee
 void deleteEmployee()
 {
-    int id, i, j, found = 0;
+    int id;
+    char query[200];
 
     printf("\nEnter Employee ID to Delete: ");
     scanf("%d", &id);
 
-    for(i = 0; i < count; i++)
+    snprintf(query, sizeof(query),
+        "DELETE FROM employees WHERE id=%d", id);
+
+    if(executeQuery(query))
     {
-        if(e[i].id == id)
-        {
-            for(j = i; j < count - 1; j++)
-            {
-                e[j] = e[j + 1];
-            }
-
-            count--;
-
+        if(mysql_affected_rows(conn) > 0)
             printf("\nEmployee Deleted Successfully!");
-
-            found = 1;
-            break;
-        }
-    }
-
-    if(found == 0)
-    {
-        printf("\nEmployee Not Found!");
+        else
+            printf("\nEmployee Not Found!");
     }
 }
-
 
 // 6. Employee Menu
 void employeeMenu()
@@ -226,75 +237,14 @@ void employeeMenu()
 
         switch(choice)
         {
-            case 1:
-                addEmployee();
-                break;
-
-            case 2:
-                viewEmployees();
-                break;
-
-            case 3:
-                searchEmployee();
-                break;
-
-            case 4:
-                updateEmployee();
-                break;
-
-            case 5:
-                deleteEmployee();
-                break;
-
-            case 6:
-                printf("\nExiting Employee Management System...");
-                break;
-
-            default:
-                printf("\nInvalid Choice! Try Again.");
+            case 1: addEmployee(); break;
+            case 2: viewEmployees(); break;
+            case 3: searchEmployee(); break;
+            case 4: updateEmployee(); break;
+            case 5: deleteEmployee(); break;
+            case 6: printf("\nExiting Employee Management System..."); break;
+            default: printf("\nInvalid Choice!");
         }
 
     } while(choice != 6);
-}
-
-
-// Main Function
-int main()
-{
-    employeeMenu();
-
-    MYSQL *conn;
-
-    conn = mysql_init(NULL);
-
-    if(conn == NULL)
-    {
-        printf("Mysql initialization failed!\n");
-        return 1;
-    }
-
-    if(mysql_real_connect(
-        conn,
-        "localhost",
-        "root",
-        "root",
-        NULL,
-        3306,
-        NULL,
-        0
-    ) == NULL )
-    {
-        printf("connection failed: %s\n",mysql_error(conn));
-        mysql_close(conn);
-        return 1;
-    }
-
-    printf("My SQL Connected successfully! \n");
-
-    printf("MySQL Version: %s\n",mysql_get_server_info(conn));
-
-    mysql_close(conn);
-
-    return 0;
-
 }
