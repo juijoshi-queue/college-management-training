@@ -1,6 +1,18 @@
 #include<stdio.h>
 #include <string.h>
 #include <mysql.h>
+extern MYSQL *conn;
+
+int courseExists(int course_id)
+{
+    char query[100];
+    snprintf(query, sizeof(query), "SELECT 1 FROM course WHERE id = %d", course_id);
+    if (mysql_query(conn, query)) return 0;
+    MYSQL_RES *res = mysql_store_result(conn);
+    int found = (mysql_num_rows(res) > 0);
+    mysql_free_result(res);
+    return found;
+}
 struct Course {
     int id;
     char name[50];
