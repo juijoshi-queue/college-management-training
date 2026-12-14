@@ -147,7 +147,7 @@ void deleteCourse(struct Course c[], int *count, int id) {
 
 int main() {
 
-    struct Course c[10];
+    struct Course c[100];
 
     int count = 0, choice, id, pos;
 
