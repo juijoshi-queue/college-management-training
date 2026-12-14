@@ -281,28 +281,8 @@ void deleteCourse(MYSQL *conn) {
 
 
 
-int main() {
-
-    MYSQL *conn;
-
-    conn = mysql_init(NULL);
-
-    if(conn == NULL) {
-        printf("MySQL initialization failed\n");
-        return 1;
-    }
-
-    if(mysql_real_connect(conn, "localhost", "root", "kunal2007",
-                          "college_management", 3306, NULL, 0) == NULL) {
-
-        printf("Connection failed: %s\n", mysql_error(conn));
-
-        mysql_close(conn);
-        return 1;
-    }
-
-    printf("Connected to MySQL successfully!\n");
-
+void coursemenu() {
+     
     int choice;
 
     do {
@@ -351,8 +331,7 @@ int main() {
 
     } while(choice != 0);
 
-    mysql_close(conn);
 
-    return 0;
+    return ;
 }
 
