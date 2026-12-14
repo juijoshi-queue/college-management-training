@@ -1,5 +1,9 @@
 #include <stdio.h>
 #include <string.h>
+#include<mysql.h>
+#include<stdlib.h>
+
+
 
 #define MAX 100
 
@@ -259,5 +263,38 @@ int main()
 {
     employeeMenu();
 
+    MYSQL *conn;
+
+    conn = mysql_init(NULL);
+
+    if(conn == NULL)
+    {
+        printf("Mysql initialization failed!\n");
+        return 1;
+    }
+
+    if(mysql_real_connect(
+        conn,
+        "localhost",
+        "root",
+        "root",
+        NULL,
+        3306,
+        NULL,
+        0
+    ) == NULL )
+    {
+        printf("connection failed: %s\n",mysql_error(conn));
+        mysql_close(conn);
+        return 1;
+    }
+
+    printf("My SQL Connected successfully! \n");
+
+    printf("MySQL Version: %s\n",mysql_get_server_info(conn));
+
+    mysql_close(conn);
+
     return 0;
+
 }
